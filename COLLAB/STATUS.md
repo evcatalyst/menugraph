@@ -65,6 +65,7 @@ PhilGraph usage 8.981 GiB. Reserved remaining 111.019 GiB. Usable 13.309 GiB. St
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | not run | not run | not deployed | | | disk gate passed |
 | 1 | `test:cf` and `test-chat-utils` passed. Full `npm test` waits until the snapshot rewrite finishes. | passed. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files, 11,680,682 bytes. Binding `MENU_DATA` bucket `menugraph-qa`. No route. | not deployed | local wrangler dev passed | local wrangler dev passed | external archive images blocked in the smoke test |
+| 2 | Full `npm test` exit 0 after the third rebuild (15.37s), including the Netlify chat tests and `test:cf`. | same dry-run as loop 1 | not deployed | local wrangler dev passed | local wrangler dev passed | snapshots rebuilt; `prices.json` stays uncommitted |
 
 ## Staging
 
@@ -76,7 +77,7 @@ Logged-in Cloudflare session includes that Canal account. The Worker config name
 
 ## R2
 
-Bucket `menugraph-qa` created on the Canal account. No production bucket. `meeting-docs` is not used. Objects are not uploaded yet; the snapshot rewrite is still running.
+Bucket `menugraph-qa` created on the Canal account. No production bucket. `meeting-docs` is not used. Objects are not uploaded yet. The snapshot rewrite has finished. `prices.json` is uploaded to this bucket only and is not committed.
 
 Paths planned:
 
@@ -133,7 +134,7 @@ First run started 2026-11-28T16:47:44Z and exited 1 at 2026-11-28T17:24:26Z.
 
 Failure: `RangeError: Maximum call stack size exceeded` in `summarizePrices` (`Math.min(...years)` / `Math.max(...years)`) after the full price-row list was built. Fixed by scanning years in a loop. A 150,000-row unit check passes. Transcripts are now cached under ignored `.cache/cia-transcripts` so the price pass does not download them a second time. A second run started at 2026-11-28T17:26:43Z, reused the NYPL cache, and was stopped during the transcript pass (about 1,875 / 6,170, with 1,987 transcript files cached). It is not running now.
 
-Starting manifest: 23,558 menus (NYPL 17,547, CIA 6,011). Metadata diff so far: menus +174, NYPL +15, CIA +159. Snapshots are not committed yet.
+Starting manifest: 23,558 menus (NYPL 17,547, CIA 6,011). Metadata diff so far: menus +174, NYPL +15, CIA +159. Snapshots were still uncommitted at this point.
 
 ## Disk during the rebuild
 
@@ -155,7 +156,49 @@ Verified TLS to `ciadigitalcollections.culinary.edu` fails with `ERR_TLS_CERT_AL
 
 ## Blockers
 
-None yet. Snapshot rebuild is starting.
+None. The snapshot rebuild finished. `docs/data/prices.json` is 278,635,685 bytes, above GitHub's 100 MB file limit, so that file stays in the working tree and goes to R2 `menugraph-qa` only. The other refreshed `docs/data` JSON files are committed on this branch.
+
+## Rebuild finished
+
+Third run started 2026-11-28T19:40:21Z and exited 0 at 2026-11-28T20:07:53Z. It reused the NYPL cache and the CIA transcript cache. `npm test` then exited 0.
+
+| Item | Start | Rebuilt | Diff |
+| --- | ---: | ---: | ---: |
+| Menus | 23558 | 23732 | +174 |
+| NYPL menus | 17547 | 17562 | +15 |
+| CIA menus | 6011 | 6170 | +159 |
+| Price records | 29471 | 288265 | +258794 |
+| NYPL price rows (`sourceKey` nypl) | 24831 | 24833 | +2 |
+| CIA OCR price rows (`sourceKey` none) | 4640 | 263432 | +258792 |
+| Ontology transcript records | | 6156 | |
+| Date estimates | | 2308 | |
+| Core nodes | 5182 | 5051 | −131 |
+| Core edges | 9786 | 9730 | −56 |
+| Date evidence | 2108 | 2308 | +200 |
+| Matches | 5923 | 6066 | +143 |
+| Overlay menus with prices | 343 | 343 | 0 |
+| Overlay menus with date evidence | 2108 | 2308 | +200 |
+| Overlay menus with matches | 3809 | 3901 | +92 |
+| Overlay menus with dishes | 17513 | 17514 | +1 |
+| Indexed price observations | 1953 | 1953 | 0 |
+
+`priceObservationsIndexed` stayed at 1953 and overlay `withPrices` stayed at 343. Those are the existing graph sample caps. The full price file is the 288,265-row snapshot.
+
+Graph manifest `generatedAt` is 2026-11-28T20:07:50.641Z. Matched menu evidence sets written by the menu merge: 3,901. Date estimates: 2,308, of which 1,237 estimated unknowns are plottable.
+
+`prices.json` is 278,635,685 bytes. `menus.json` is 35,296,496 bytes. Neither is a Worker static asset. Only `prices.json` exceeds GitHub's 100 MB limit.
+
+### Disk after the rebuild (before shards)
+
+`df -h` on `/System/Volumes/Data`: Size 460Gi, Used 342Gi, Avail 92Gi, Capacity 79%.
+
+`df -g`: Used 341, Available 92.
+
+`df -k` available: 96,666,556 KiB = 92.184 GiB.
+
+PhilGraph `du -sk` (read-only): philgraph 1,169,448; philgraph-rebuild 720,980; philgraph-rebuild-data 38,505,932. Total 40,396,360 KiB = 38.524 GiB. Reserved remaining 81.476 GiB. MenuGraph usable 10.708 GiB. Above 8 GiB.
+
+Checkout 1,538,324 KiB (1.467 GiB). `.cache/` 220,752 KiB (216 MiB). `node_modules/` 17,616 KiB.
 
 ## Assumptions that do not choose a production deploy
 

@@ -8,7 +8,10 @@ const path = require("path");
 const root = path.join(__dirname, "..");
 const dataDir = path.join(root, "docs", "data");
 const outDir = path.join(root, ".cache", "chat-shards");
-const shardMenus = 400;
+// 100 menus keeps the heaviest window under about 5,400 price rows.
+// A 400-menu window on this corpus holds 13,518 price rows, which is too large
+// to parse inside one Worker isolate after search documents are built.
+const shardMenus = 100;
 
 function readJson(name) {
   return JSON.parse(fs.readFileSync(path.join(dataDir, name), "utf8"));
