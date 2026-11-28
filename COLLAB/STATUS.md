@@ -66,7 +66,7 @@ PhilGraph usage 8.981 GiB. Reserved remaining 111.019 GiB. Usable 13.309 GiB. St
 | 0 | not run | not run | not deployed | | | disk gate passed |
 | 1 | `test:cf` and `test-chat-utils` passed. Full `npm test` waits until the snapshot rewrite finishes. | passed. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files, 11,680,682 bytes. Binding `MENU_DATA` bucket `menugraph-qa`. No route. | not deployed | local wrangler dev passed | local wrangler dev passed | external archive images blocked in the smoke test |
 | 2 | Full `npm test` exit 0 after the third rebuild (15.37s), including the Netlify chat tests and `test:cf`. | same dry-run as loop 1 | not deployed | local wrangler dev passed | local wrangler dev passed | snapshots rebuilt; `prices.json` stays uncommitted |
-| 3 | not re-run | deploy succeeded. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files. Binding `MENU_DATA`. No route. | `https://menugraph-qa.canalandcountry.workers.dev` | home, record count, ask gate, no horizontal overflow | same, plus price and ontology panels | external images aborted. Browser showed 23,732 menus and 288,265 prices. |
+| 3 | not re-run this loop | deploy succeeded. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files. Binding `MENU_DATA`. No route. | `https://menugraph-qa.canalandcountry.workers.dev` | home, record count, ask gate, no horizontal overflow | same, plus price and ontology panels | external images aborted. Browser showed 23,732 menus, 6,156 transcripts, and 288,265 prices. Ask local retrieval returned 200. |
 
 ## Staging
 
@@ -80,7 +80,7 @@ Logged-in Cloudflare session includes that Canal account. The Worker config name
 
 ## R2
 
-Bucket `menugraph-qa` created on the Canal account. No production bucket. `meeting-docs` is not used. Objects are not uploaded yet. The snapshot rewrite has finished. `prices.json` is uploaded to this bucket only and is not committed.
+Bucket `menugraph-qa` on the Canal account. No production bucket. `meeting-docs` is not used. Upload finished at 2026-11-28T20:23:52Z: 311 JSON objects, including `data/prices.json` (278,635,685 bytes) and 238 chat shards plus `data/chat-shards/manifest.json`. `prices.json` is not committed.
 
 Paths planned:
 
@@ -202,6 +202,34 @@ Graph manifest `generatedAt` is 2026-11-28T20:07:50.641Z. Matched menu evidence 
 PhilGraph `du -sk` (read-only): philgraph 1,169,448; philgraph-rebuild 720,980; philgraph-rebuild-data 38,505,932. Total 40,396,360 KiB = 38.524 GiB. Reserved remaining 81.476 GiB. MenuGraph usable 10.708 GiB. Above 8 GiB.
 
 Checkout 1,538,324 KiB (1.467 GiB). `.cache/` 220,752 KiB (216 MiB). `node_modules/` 17,616 KiB.
+
+## Staging QA
+
+Worker: `https://menugraph-qa.canalandcountry.workers.dev` (version `0248a7b0-f88b-4f7a-881b-7feb9b5935ca`). `workers.dev` only.
+
+Checked:
+
+- `GET /robots.txt` returns `User-agent: *` / `Disallow: /` and `X-Robots-Tag: noindex`.
+- `GET /` returns the shell with `noindex`.
+- `POST /api/chat` without the ask secret returns 401 `{"error":"Ask secret required"}`.
+- `GET /data/menus.json`, `prices.json`, `ontology.json`, `date-estimates.json`, `analytics.json`, `matches.json`, `graph/manifest.json`, and `chat-shards/manifest.json` return 200 with `x-menugraph-data: r2`. Menu object is 35,296,496 bytes. Price object is 278,635,685 bytes.
+- Chat manifest: 238 shards, 23,732 menus, 288,265 prices, 0 orphans, 100 menus per shard. Largest shard file is 4,924,109 bytes.
+- Playwright at 390×844 and 1280×800, with external images aborted: heading MenuGraph, record line `NYPL What's on the Menu?: 17,562 / CIA Menu Collection: 6,170`, 23,732 record cards, price status `288,265 PRICES`, ontology `6156 TEXT`, no horizontal overflow. `/chat/` redirects to `/?askMenuGraph=1` and shows the Ask region and Enter button. Screenshots: `COLLAB/qa/staging-home-390.png`, `staging-home-1280.png`, `staging-chat-390.png`.
+- `POST /api/chat` with the ask secret and question `oysters in Boston` returned 200 in 95 seconds. Engine `local-retrieval` (no Grok key is configured). It searched 451,659 documents, found 9,153 oyster candidates, and returned 36 matches. A Boston menu is in the top three (`City Council, Dinner At Faneuil Hall`, 1865).
+
+Ask reads every shard in one request, so a question takes about 95 seconds. Grok synthesis stays off until a later `wrangler secret put`. That command was not run.
+
+### Disk at the end of staging
+
+`df -h` on `/System/Volumes/Data`: Size 460Gi, Used 342Gi, Avail 92Gi, Capacity 79%.
+
+`df -g`: Used 342, Available 91.
+
+`df -k` available: 96,376,996 KiB = 91.912 GiB.
+
+PhilGraph `du -sk` (read-only): total 40,396,360 KiB = 38.524 GiB. Reserved remaining 81.476 GiB. MenuGraph usable 10.436 GiB.
+
+Checkout 1,853,692 KiB (1.768 GiB). `.cache/` 527,504 KiB (515 MiB), of which chat shards are 306,752 KiB, NYPL cache 185,800 KiB, and CIA transcripts 34,952 KiB. `node_modules/` 17,616 KiB.
 
 ## Assumptions that do not choose a production deploy
 
