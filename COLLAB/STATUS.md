@@ -83,9 +83,31 @@ Paths planned:
 - `data/menus.json`, `data/prices.json`, `data/matches.json`, and the other `docs/data/**/*.json` snapshots
 - `data/chat-shards/manifest.json` and `data/chat-shards/shard-NNN.json` for Ask retrieval
 
+## Rebuild progress
+
+Started 2026-11-28T16:47:44Z. Still running after about 20 minutes. Process is `bash /tmp/menugraph-1128/rebuild.sh`.
+
+| Step | State |
+| --- | --- |
+| `prepare:nypl` | done. `.cache/nypl` is 181 MiB. |
+| Menu merge | done. Wrote 23,732 menus. NYPL 17,562. CIA 6,170. |
+| Matches | done. 3,901 matched menu evidence sets. |
+| CIA transcript ontology | in progress, about 3,525 / 6,170. |
+| Prices, date estimates, `build:graph` | not started. Price extraction reuses the transcripts from the ontology pass. |
+
+Starting manifest: 23,558 menus (NYPL 17,547, CIA 6,011). Metadata diff so far: menus +174, NYPL +15, CIA +159. Final diff waits until prices and the graph finish. Snapshots are not committed yet.
+
+## Disk during the rebuild
+
+`df -h`: Size 460Gi, Used 316Gi, Avail 119Gi, Capacity 73%.
+
+`df -k` available: 124,440,260 KiB = 118.672 GiB.
+
+PhilGraph `du -sk` total 14,765,032 KiB = 14.080 GiB. Reserved remaining 105.920 GiB. MenuGraph usable 12.752 GiB. Above the 8 GB stop.
+
 ## Starting manifest
 
-Committed `docs/data/graph/manifest.json`: 23558 menus (NYPL 17547, CIA 6011). Rebuild diff: not run.
+Committed `docs/data/graph/manifest.json` before this run: 23558 menus (NYPL 17547, CIA 6011).
 
 ## CIA certificate
 
