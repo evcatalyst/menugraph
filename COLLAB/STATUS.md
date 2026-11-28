@@ -99,7 +99,22 @@ Stop measurement, while the process was still alive:
 
 Usable space = free space − max(0, 120 GiB − PhilGraph usage). Free space itself was still above 8 GiB. The stop is the usable-space rule.
 
-After the MenuGraph node process was stopped, a later reading was higher and still close to the line: `df -h` Avail 110Gi, `df -g` Available 110, `df -k` available 115,531,052 KiB = 110.177 GiB. PhilGraph `du -sk` 19,632,496 KiB = 18.723 GiB. Usable 8.900 GiB. PhilGraph's data directory was still growing between the two readings. This packet waits.
+After the MenuGraph node process was stopped, a later reading was higher and still close to the line: `df -h` Avail 110Gi, `df -g` Available 110, `df -k` available 115,531,052 KiB = 110.177 GiB. PhilGraph `du -sk` 19,632,496 KiB = 18.723 GiB. Usable 8.900 GiB. PhilGraph's data directory was still growing between the two readings. The crawl stayed stopped until a later check was back above 8 GiB.
+
+## Resume
+
+Owner said to keep going. Fresh reading before the third run:
+
+| Item | Value |
+| --- | --- |
+| `df -h` | Avail 92Gi, Used 342Gi, Size 460Gi, Capacity 79% |
+| `df -g` | Available 92 |
+| `df -k` available | 96,945,356 KiB = 92.452 GiB |
+| PhilGraph `du -sk` | 40,396,220 KiB = 38.524 GiB |
+| Reserved remaining | 81.476 GiB |
+| MenuGraph usable | 10.976 GiB |
+
+Free space and usable space are both above 8 GiB. The third run reuses the NYPL cache and the 1,987 cached CIA transcripts. The disk watcher still stops the build if usable space or free space falls below 8 GiB.
 
 Checkout 1.2 GiB. `.cache/` 192 MiB, of which `.cache/cia-transcripts` is 10 MiB (1,987 text files). `node_modules/` 17 MiB.
 
