@@ -1,0 +1,93 @@
+# MenuGraph status
+
+Branch `grokbuild/menugraph-1128` from `main` at `7f1d698` (public-path scrub). Checkout is `evcatalyst/menugraph`. PhilGraph checkouts were measured read-only and were not modified.
+
+## Disk gate
+
+Owner budget, treated as given: 136 GB free at planning time, 120 GB reserved for PhilGraph, about 16 GB left for this packet. Stop if free space or MenuGraph usable space is below 8 GB.
+
+Usable space = current free space − max(0, 120 GiB − current PhilGraph usage). 120 GiB is 120 × 2^30, matching `df -g` 1G-blocks. If PhilGraph usage is already at least 120 GiB, usable space is current free space alone.
+
+### Initial gate (before npm ci)
+
+`df -h` on `/dev/disk3s5` (`/System/Volumes/Data`): Size 460Gi, Used 306Gi, Avail 130Gi, Capacity 71%.
+
+`df -g`: 1G-blocks 460, Used 306, Available 130.
+
+`df -k`: 1024-blocks 482797652, Used 321366688, Available 136833872.
+
+Exact free space: 136833872 KiB = 130.496 GiB.
+
+PhilGraph `du -sk` (read-only):
+
+| Path | KiB |
+| --- | ---: |
+| Development/philgraph | 1169212 |
+| Development/philgraph-rebuild | 720144 |
+| Development/philgraph-rebuild-data | 5109508 |
+| Total | 6998864 |
+
+PhilGraph usage 6.675 GiB. Reserved remaining 113.325 GiB. Usable 17.171 GiB.
+
+Decision: continue. Free space and usable space were both above 8 GB.
+
+### After npm ci (2026-11-28)
+
+`df -h`: Size 460Gi, Used 311Gi, Avail 124Gi, Capacity 72%.
+
+`df -g`: 1G-blocks 460, Used 310, Available 124.
+
+`df -k`: 1024-blocks 482797652, Used 325733204, Available 130370204.
+
+Exact free space: 130370204 KiB = 124.328 GiB.
+
+PhilGraph `du -sk` again:
+
+| Path | KiB |
+| --- | ---: |
+| Development/philgraph | 1169212 |
+| Development/philgraph-rebuild | 720112 |
+| Development/philgraph-rebuild-data | 7528228 |
+| Total | 9417552 |
+
+PhilGraph usage 8.981 GiB. Reserved remaining 111.019 GiB. Usable 13.309 GiB. Still above 8 GB.
+
+| Piece | Size |
+| --- | --- |
+| Checkout | 1057252 KiB (1.008 GiB) |
+| `.cache/` | not created yet |
+| `node_modules/` | 17612 KiB (17.2 MiB) |
+| Playwright browser cache (`~/Library/Caches/ms-playwright`, shared on this Mac) | 1555280 KiB (1.483 GiB) |
+
+## Scorecard
+
+| Loop | npm test | wrangler dry-run | staging HTTP | 390 px | 1280 px | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | not run | not run | not deployed | | | disk gate passed |
+
+## Staging
+
+Worker name planned: `menugraph-qa` on `workers.dev`. No custom domain, route, or DNS change.
+
+URL: not deployed yet.
+
+## R2
+
+Bucket planned: `menugraph-qa`. No production bucket. `meeting-docs` is not used.
+
+Paths planned:
+
+- `data/menus.json`, `data/prices.json`, `data/matches.json`, and the other `docs/data/**/*.json` snapshots
+- `data/chat-shards/manifest.json` and `data/chat-shards/shard-NNN.json` for Ask retrieval
+
+## Starting manifest
+
+Committed `docs/data/graph/manifest.json`: 23558 menus (NYPL 17547, CIA 6011). Rebuild diff: not run.
+
+## Blockers
+
+CIA CONTENTdm at `ciadigitalcollections.culinary.edu` fails verified TLS with `ERR_TLS_CERT_ALTNAME_INVALID` (certificate is `*.contentdm.oclc.org`). This rebuild will not disable certificate checks. NYPL CSV artifacts will be rebuilt. Committed CIA menu metadata, non-NYPL price rows, ontology, and date estimates stay in place when that failure is the reason the archive cannot be refreshed.
+
+## Assumptions that do not choose a production deploy
+
+Recorded in `COLLAB/QUESTIONS.md`. Staging stays on `workers.dev`. Pages and Netlify stay as they are.
