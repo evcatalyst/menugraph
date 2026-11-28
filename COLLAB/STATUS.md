@@ -83,6 +83,26 @@ Paths planned:
 - `data/menus.json`, `data/prices.json`, `data/matches.json`, and the other `docs/data/**/*.json` snapshots
 - `data/chat-shards/manifest.json` and `data/chat-shards/shard-NNN.json` for Ask retrieval
 
+## Stop
+
+Second rebuild received SIGTERM at about transcript 1,875 / 6,170. MenuGraph usable space had fallen below 8 GiB, so the crawl is stopped and is not being restarted.
+
+Stop measurement, while the process was still alive:
+
+| Item | Value |
+| --- | --- |
+| `df -h` | Avail 106Gi, Used 320Gi, Size 460Gi, Capacity 76% |
+| `df -k` available | 111,272,872 KiB = 106.118 GiB |
+| PhilGraph `du -sk` | 18,665,444 KiB = 17.801 GiB |
+| Reserved remaining | 102.199 GiB |
+| MenuGraph usable | 3.919 GiB |
+
+Usable space = free space − max(0, 120 GiB − PhilGraph usage). Free space itself was still above 8 GiB. The stop is the usable-space rule.
+
+After the MenuGraph node process was stopped, a later reading was higher and still close to the line: `df -h` Avail 110Gi, `df -g` Available 110, `df -k` available 115,531,052 KiB = 110.177 GiB. PhilGraph `du -sk` 19,632,496 KiB = 18.723 GiB. Usable 8.900 GiB. PhilGraph's data directory was still growing between the two readings. This packet waits.
+
+Checkout 1.2 GiB. `.cache/` 192 MiB, of which `.cache/cia-transcripts` is 10 MiB (1,987 text files). `node_modules/` 17 MiB.
+
 ## Rebuild progress
 
 First run started 2026-11-28T16:47:44Z and exited 1 at 2026-11-28T17:24:26Z.
@@ -96,7 +116,7 @@ First run started 2026-11-28T16:47:44Z and exited 1 at 2026-11-28T17:24:26Z.
 | Prices | fetched 6,170 / 6,170 transcripts, then crashed. |
 | Date estimates, `build:graph` | not run. |
 
-Failure: `RangeError: Maximum call stack size exceeded` in `summarizePrices` (`Math.min(...years)` / `Math.max(...years)`) after the full price-row list was built. Fixed by scanning years in a loop. A 150,000-row unit check passes. Transcripts are now cached under ignored `.cache/cia-transcripts` so the price pass does not download them a second time. The crawl itself is being run again because the first process had already exited.
+Failure: `RangeError: Maximum call stack size exceeded` in `summarizePrices` (`Math.min(...years)` / `Math.max(...years)`) after the full price-row list was built. Fixed by scanning years in a loop. A 150,000-row unit check passes. Transcripts are now cached under ignored `.cache/cia-transcripts` so the price pass does not download them a second time. A second run started at 2026-11-28T17:26:43Z, reused the NYPL cache, and was stopped during the transcript pass (about 1,875 / 6,170, with 1,987 transcript files cached). It is not running now.
 
 Starting manifest: 23,558 menus (NYPL 17,547, CIA 6,011). Metadata diff so far: menus +174, NYPL +15, CIA +159. Snapshots are not committed yet.
 
