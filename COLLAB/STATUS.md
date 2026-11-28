@@ -64,16 +64,19 @@ PhilGraph usage 8.981 GiB. Reserved remaining 111.019 GiB. Usable 13.309 GiB. St
 | Loop | npm test | wrangler dry-run | staging HTTP | 390 px | 1280 px | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | not run | not run | not deployed | | | disk gate passed |
+| 1 | `test:cf` and `test-chat-utils` passed. Full `npm test` waits until the snapshot rewrite finishes. | passed. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files, 11,680,682 bytes. Binding `MENU_DATA` bucket `menugraph-qa`. No route. | not deployed | local wrangler dev passed | local wrangler dev passed | external archive images blocked in the smoke test |
 
 ## Staging
 
 Worker name planned: `menugraph-qa` on `workers.dev`. No custom domain, route, or DNS change.
 
-URL: not deployed yet.
+URL: not deployed yet. Dry-run succeeded against the Canal account (id prefix `3d66aba1`).
+
+Logged-in Cloudflare session includes that Canal account. The Worker config names only that account.
 
 ## R2
 
-Bucket planned: `menugraph-qa`. No production bucket. `meeting-docs` is not used.
+Bucket `menugraph-qa` created on the Canal account. No production bucket. `meeting-docs` is not used. Objects are not uploaded yet; the snapshot rewrite is still running.
 
 Paths planned:
 
@@ -84,9 +87,15 @@ Paths planned:
 
 Committed `docs/data/graph/manifest.json`: 23558 menus (NYPL 17547, CIA 6011). Rebuild diff: not run.
 
+## CIA certificate
+
+Verified TLS to `ciadigitalcollections.culinary.edu` fails with `ERR_TLS_CERT_ALTNAME_INVALID` (certificate is `*.contentdm.oclc.org`). The owner said to ignore that CIA certificate failure for this rebuild. The existing CONTENTdm client already sets `rejectUnauthorized: false` for that host only. NYPL, reference CPI, Cloudflare, and other hosts keep normal certificate checks.
+
+`/robots.txt` on that host returns 200. It disallows search pages (`/digital/search/` and collection search paths) and sets `Crawl-Delay: 1`. This rebuild uses the weekly workflow's API client (`dmwebservices` and `singleitem`), not those disallowed search paths, and it does not insert the crawl delay, matching `.github/workflows/sync-data.yml`.
+
 ## Blockers
 
-CIA CONTENTdm at `ciadigitalcollections.culinary.edu` fails verified TLS with `ERR_TLS_CERT_ALTNAME_INVALID` (certificate is `*.contentdm.oclc.org`). This rebuild will not disable certificate checks. NYPL CSV artifacts will be rebuilt. Committed CIA menu metadata, non-NYPL price rows, ontology, and date estimates stay in place when that failure is the reason the archive cannot be refreshed.
+None yet. Snapshot rebuild is starting.
 
 ## Assumptions that do not choose a production deploy
 

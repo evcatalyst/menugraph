@@ -639,7 +639,11 @@
       });
     }
 
-    const sorted = candidates
+    return rankCandidates(candidates, limit, candidateLimit);
+  }
+
+  function rankCandidates(candidates, limit = 36, candidateLimit = 260) {
+    const sorted = [...candidates]
       .sort(
         (a, b) =>
           b.score - a.score ||
@@ -650,6 +654,7 @@
     const deduped = dedupeCandidates(sorted);
     return {
       matches: diversifyCandidates(sorted, limit),
+      rankedCandidates: sorted,
       totalCandidates: candidates.length,
       dedupedCandidates: deduped.length,
       duplicateCandidates: Math.max(0, candidates.length - deduped.length),
@@ -1025,20 +1030,8 @@
     };
   }
 
-  function answerQuestion(inputs = {}) {
-    const question = cleanValue(inputs.question);
-    const parsed = parseQuestion(question);
-    const docs = getSearchDocuments(inputs);
-    const exactSearch = runSearch(docs, parsed, { limit: inputs.limit || 36 });
-    const exactMatches = exactSearch.matches;
-    const relaxedMinimum = parsed.requiredGroups.length > 1 ? parsed.requiredGroups.length - 1 : parsed.requiredGroups.length;
-    const relaxedSearch = exactMatches.length
-      ? { matches: [], totalCandidates: 0, dedupedCandidates: 0, duplicateCandidates: 0 }
-      : runSearch(docs, parsed, { minimumRequired: relaxedMinimum, limit: inputs.limit || 36 });
-    const relaxedMatches = relaxedSearch.matches;
-    const matches = exactMatches.length ? exactMatches : relaxedMatches;
-    const activeSearch = exactMatches.length ? exactSearch : relaxedSearch;
-    const intro = answerIntro(parsed, activeSearch.dedupedCandidates || matches.length, !exactMatches.length && relaxedMatches.length);
+  function composeAnswer({ question, parsed, matches, searched, relaxed = false, introCount = null }) {
+    const intro = answerIntro(parsed, introCount ?? (searched?.exactMatches || matches.length), relaxed);
     const body = matches.length
       ? `${intro}\n\n${summarizeMatches(matches)}`
       : `${intro}\n\nTry one fewer ingredient, a broader protein term, or a place/date constraint.`;
@@ -1057,6 +1050,32 @@
       analysis: buildAdaptiveAnalysis(matches, parsed),
       chartRecommendation: buildChartRecommendation(matches, parsed),
       parsed,
+      searched,
+      caveats,
+      suggestions: SUGGESTED_QUESTIONS,
+    };
+  }
+
+  function answerQuestion(inputs = {}) {
+    const question = cleanValue(inputs.question);
+    const parsed = parseQuestion(question);
+    const docs = getSearchDocuments(inputs);
+    const exactSearch = runSearch(docs, parsed, { limit: inputs.limit || 36 });
+    const exactMatches = exactSearch.matches;
+    const relaxedMinimum = parsed.requiredGroups.length > 1 ? parsed.requiredGroups.length - 1 : parsed.requiredGroups.length;
+    const relaxedSearch = exactMatches.length
+      ? { matches: [], totalCandidates: 0, dedupedCandidates: 0, duplicateCandidates: 0 }
+      : runSearch(docs, parsed, { minimumRequired: relaxedMinimum, limit: inputs.limit || 36 });
+    const relaxedMatches = relaxedSearch.matches;
+    const matches = exactMatches.length ? exactMatches : relaxedMatches;
+    const activeSearch = exactMatches.length ? exactSearch : relaxedSearch;
+    const relaxed = Boolean(!exactMatches.length && relaxedMatches.length);
+    return composeAnswer({
+      question,
+      parsed,
+      matches,
+      relaxed,
+      introCount: activeSearch.dedupedCandidates || matches.length,
       searched: {
         documents: docs.length,
         exactMatches: exactSearch.dedupedCandidates,
@@ -1064,17 +1083,18 @@
         returnedMatches: matches.length,
         duplicateCandidates: activeSearch.duplicateCandidates,
       },
-      caveats,
-      suggestions: SUGGESTED_QUESTIONS,
-    };
+    });
   }
 
   return {
     aliases: ALIAS_GROUPS,
     answerQuestion,
     buildSearchDocuments,
+    composeAnswer,
     normalizeText,
     parseQuestion,
+    rankCandidates,
+    runSearch,
     searchDocuments,
     suggestedQuestions: SUGGESTED_QUESTIONS,
   };
