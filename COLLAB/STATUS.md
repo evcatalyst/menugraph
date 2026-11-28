@@ -66,12 +66,15 @@ PhilGraph usage 8.981 GiB. Reserved remaining 111.019 GiB. Usable 13.309 GiB. St
 | 0 | not run | not run | not deployed | | | disk gate passed |
 | 1 | `test:cf` and `test-chat-utils` passed. Full `npm test` waits until the snapshot rewrite finishes. | passed. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files, 11,680,682 bytes. Binding `MENU_DATA` bucket `menugraph-qa`. No route. | not deployed | local wrangler dev passed | local wrangler dev passed | external archive images blocked in the smoke test |
 | 2 | Full `npm test` exit 0 after the third rebuild (15.37s), including the Netlify chat tests and `test:cf`. | same dry-run as loop 1 | not deployed | local wrangler dev passed | local wrangler dev passed | snapshots rebuilt; `prices.json` stays uncommitted |
+| 3 | not re-run | deploy succeeded. Worker 66.01 KiB gzip 16.91 KiB. Assets 157 files. Binding `MENU_DATA`. No route. | `https://menugraph-qa.canalandcountry.workers.dev` | home, record count, ask gate, no horizontal overflow | same, plus price and ontology panels | external images aborted. Browser showed 23,732 menus and 288,265 prices. |
 
 ## Staging
 
 Worker name planned: `menugraph-qa` on `workers.dev`. No custom domain, route, or DNS change.
 
-URL: not deployed yet. Dry-run succeeded against the Canal account (id prefix `3d66aba1`).
+URL: `https://menugraph-qa.canalandcountry.workers.dev`
+
+Deployed from this branch to the Canal account (`menugraph-qa`, workers.dev, version `0248a7b0-f88b-4f7a-881b-7feb9b5935ca`). No route and no custom domain. `robots.txt` is `Disallow: /` and responses send `X-Robots-Tag: noindex`.
 
 Logged-in Cloudflare session includes that Canal account. The Worker config names only that account.
 

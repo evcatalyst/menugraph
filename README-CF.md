@@ -27,7 +27,9 @@ npm run test:cf:e2e
 
 ## Staging
 
-Staging URL, R2 keys, and the QA scorecard are in `COLLAB/STATUS.md`.
+Deployed Worker: `https://menugraph-qa.canalandcountry.workers.dev`
+
+No custom domain and no route. Responses send `X-Robots-Tag: noindex`. R2 keys and the QA scorecard are in `COLLAB/STATUS.md`. `prices.json` is in the `menugraph-qa` bucket only. It is not in git because the rebuilt file is larger than GitHub's file limit.
 
 Create and fill the staging bucket only (this name is required by `scripts/upload-qa-snapshots.js`):
 
