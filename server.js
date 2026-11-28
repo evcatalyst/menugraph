@@ -544,8 +544,27 @@ function selectOntologySample(menus, rawLimit) {
   return selected;
 }
 
+const TRANSCRIPT_CACHE_DIR = path.join(__dirname, ".cache", "cia-transcripts");
+
+async function readTranscriptCache(pointer) {
+  try {
+    return await fs.promises.readFile(path.join(TRANSCRIPT_CACHE_DIR, `${pointer}.txt`), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+async function writeTranscriptCache(pointer, text) {
+  await fs.promises.mkdir(TRANSCRIPT_CACHE_DIR, { recursive: true });
+  await fs.promises.writeFile(path.join(TRANSCRIPT_CACHE_DIR, `${pointer}.txt`), text);
+}
+
 async function fetchMenuText(id) {
   const pointer = Number(id);
+  if (!Number.isFinite(pointer)) return "";
+  const cached = await readTranscriptCache(pointer);
+  if (cached !== null) return cached;
   const item = await requestJson(`/digital/api/singleitem/collection/${COLLECTION}/id/${pointer}`);
   const rawParentId = Number(item.parentId);
   const parentId = Number.isFinite(rawParentId) && rawParentId > 0 ? rawParentId : pointer;
@@ -570,7 +589,9 @@ async function fetchMenuText(id) {
       // Some records have page structures without OCR. Keep indexing the rest.
     }
   }
-  return texts.join("\n");
+  const text = texts.join("\n");
+  await writeTranscriptCache(pointer, text);
+  return text;
 }
 
 async function searchMenus(term, field = "transc", mode = "all", limit = 300) {

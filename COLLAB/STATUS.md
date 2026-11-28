@@ -85,17 +85,20 @@ Paths planned:
 
 ## Rebuild progress
 
-Started 2026-11-28T16:47:44Z. Still running after about 20 minutes. Process is `bash /tmp/menugraph-1128/rebuild.sh`.
+First run started 2026-11-28T16:47:44Z and exited 1 at 2026-11-28T17:24:26Z.
 
 | Step | State |
 | --- | --- |
 | `prepare:nypl` | done. `.cache/nypl` is 181 MiB. |
 | Menu merge | done. Wrote 23,732 menus. NYPL 17,562. CIA 6,170. |
 | Matches | done. 3,901 matched menu evidence sets. |
-| CIA transcript ontology | in progress, about 3,525 / 6,170. |
-| Prices, date estimates, `build:graph` | not started. Price extraction reuses the transcripts from the ontology pass. |
+| CIA transcript ontology | done. 6,155 transcript records. |
+| Prices | fetched 6,170 / 6,170 transcripts, then crashed. |
+| Date estimates, `build:graph` | not run. |
 
-Starting manifest: 23,558 menus (NYPL 17,547, CIA 6,011). Metadata diff so far: menus +174, NYPL +15, CIA +159. Final diff waits until prices and the graph finish. Snapshots are not committed yet.
+Failure: `RangeError: Maximum call stack size exceeded` in `summarizePrices` (`Math.min(...years)` / `Math.max(...years)`) after the full price-row list was built. Fixed by scanning years in a loop. A 150,000-row unit check passes. Transcripts are now cached under ignored `.cache/cia-transcripts` so the price pass does not download them a second time. The crawl itself is being run again because the first process had already exited.
+
+Starting manifest: 23,558 menus (NYPL 17,547, CIA 6,011). Metadata diff so far: menus +174, NYPL +15, CIA +159. Snapshots are not committed yet.
 
 ## Disk during the rebuild
 

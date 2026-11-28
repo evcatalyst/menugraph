@@ -526,12 +526,20 @@ const MenuGraphPrices = (() => {
     const years = records.map((record) => record.year).filter(Boolean);
     const medianToday = median(normalized.map((record) => record.normalized.todayUsd));
     const medianDefaultToday = median(defaultNormalized.map((record) => record.normalized.todayUsd));
+    // A spread of Math.min(...years) overflows the stack once the full corpus
+    // has more price rows than the engine's argument limit.
+    let yearMin = null;
+    let yearMax = null;
+    for (const year of years) {
+      if (yearMin === null || year < yearMin) yearMin = year;
+      if (yearMax === null || year > yearMax) yearMax = year;
+    }
     return {
       total: records.length,
       normalizedUsd: normalized.length,
       defaultNormalizedUsd: defaultNormalized.length,
-      yearMin: years.length ? Math.min(...years) : null,
-      yearMax: years.length ? Math.max(...years) : null,
+      yearMin,
+      yearMax,
       currencies: byCurrency,
       confidence: byConfidence,
       scale: byScale,

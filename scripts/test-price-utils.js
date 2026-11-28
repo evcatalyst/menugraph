@@ -1,5 +1,5 @@
 const assert = require("assert");
-const { buildPriceSnapshot, extractPricesFromText, normalizePrice } = require("../docs/price-utils");
+const { buildPriceSnapshot, extractPricesFromText, normalizePrice, summarizePrices } = require("../docs/price-utils");
 
 const usMenu = {
   id: 1,
@@ -108,3 +108,14 @@ const snapshot = buildPriceSnapshot({
 assert.strictEqual(snapshot.records.length, 1);
 assert.strictEqual(snapshot.summary.total, 1);
 assert.strictEqual(snapshot.records[0].normalized.method, "BLS CPI-U");
+
+const wide = Array.from({ length: 150000 }, (_, index) => ({
+  year: 1851 + (index % 165),
+  normalized: null,
+}));
+const wideSummary = summarizePrices(wide, {});
+assert.strictEqual(wideSummary.total, 150000);
+assert.strictEqual(wideSummary.yearMin, 1851);
+assert.strictEqual(wideSummary.yearMax, 2015);
+
+console.log("price-utils tests passed");
