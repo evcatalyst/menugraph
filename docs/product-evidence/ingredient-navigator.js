@@ -49,6 +49,8 @@ const state = {
   search: "",
   compare: false,
   maxYear: 2026,
+  ingredientTerm: "",
+  boundProductId: "",
 };
 
 function escapeHtml(value) {
@@ -2087,7 +2089,7 @@ function renderTimeline(productRow) {
   els.timelineAxis.innerHTML = versions.map((row) => `<span>${escapeHtml(row.year)}</span>`).join("");
   els.timelineTrack.innerHTML = versions
     .map((row) => `
-      <button class="timeline-card ${row.id === state.versionId ? "is-selected" : ""}" type="button" data-version-id="${escapeHtml(row.id)}">
+      <button class="timeline-card ${row.id === state.versionId ? "is-selected" : ""} ${versionMentionsTerm(row, state.ingredientTerm) ? "is-term-match" : ""}" type="button" data-version-id="${escapeHtml(row.id)}">
         <em>${escapeHtml(String(row.year).slice(-2))}</em>
         <span>${escapeHtml(row.label)}</span>
         <strong>${escapeHtml(row.headline)}</strong>
@@ -2101,7 +2103,7 @@ function renderTimeline(productRow) {
 function renderFacets(productRow) {
   els.facetList.innerHTML = productRow.facets
     .map((facet) => `
-      <button class="facet-card ${facet.id === state.facetId ? "is-selected" : ""}" type="button" data-facet-id="${escapeHtml(facet.id)}">
+      <button class="facet-card ${facet.id === state.facetId ? "is-selected" : ""} ${facetMentionsTerm(facet, state.ingredientTerm) ? "is-term-match" : ""}" type="button" data-facet-id="${escapeHtml(facet.id)}">
         <span>${escapeHtml(facet.status)}</span>
         <strong>${escapeHtml(facet.label)}</strong>
         <p>${escapeHtml(facet.detail)}</p>
@@ -2160,10 +2162,89 @@ function renderEvents(productRow) {
     .join("");
 }
 
+function ingredientTermKey(value) {
+  return String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function versionIngredientTerms(version) {
+  const seen = new Set();
+  const terms = [];
+  for (const term of version?.label_extract?.legible_terms || []) {
+    const key = ingredientTermKey(term);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    terms.push(String(term).replace(/\s+/g, " ").trim());
+  }
+  return terms;
+}
+
+function versionMentionsTerm(version, term) {
+  const key = ingredientTermKey(term);
+  if (!key) return false;
+  if (versionIngredientTerms(version).some((item) => ingredientTermKey(item) === key)) return true;
+  const text = ingredientTermKey(`${version?.label_extract?.observed_text || ""} ${version?.ingredient_summary || ""}`);
+  return text.includes(key);
+}
+
+function facetMentionsTerm(facet, term) {
+  const key = ingredientTermKey(term);
+  if (!key) return false;
+  return ingredientTermKey(`${facet?.label || ""} ${facet?.detail || ""} ${facet?.photo_unlock || ""}`).includes(key);
+}
+
+function productIngredientTermIndex(productRow) {
+  const byKey = new Map();
+  for (const version of visibleVersions(productRow)) {
+    for (const term of versionIngredientTerms(version)) {
+      const key = ingredientTermKey(term);
+      if (!byKey.has(key)) byKey.set(key, { term, years: [], versionIds: [] });
+      const row = byKey.get(key);
+      if (!row.versionIds.includes(version.id)) {
+        row.years.push(version.year);
+        row.versionIds.push(version.id);
+      }
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.years.length - a.years.length || a.term.localeCompare(b.term));
+}
+
+function renderIngredientTermRail(productRow) {
+  const terms = productIngredientTermIndex(productRow);
+  const active = ingredientTermKey(state.ingredientTerm);
+  const activeRow = terms.find((row) => ingredientTermKey(row.term) === active);
+  const history = !terms.length
+    ? "Versions inside this time window do not have a partial label extract yet. A missing list is a proof gap, not evidence that an ingredient was absent."
+    : activeRow
+      ? `${activeRow.term} is legible on ${activeRow.years.join(" and ")}. That is a partial label candidate, not a verified formulation claim, and silence in other years is not evidence of absence.`
+      : "Select a term to see which visible vintages actually print it. These are partial label candidates, not verified formulation claims.";
+  return `
+    <section class="ingredient-term-rail" aria-label="Partial label ingredient terms">
+      <header>
+        <div>
+          <span>Partial label terms</span>
+          <strong>${terms.length ? `${terms.length} legible ${terms.length === 1 ? "term" : "terms"} across visible vintages` : "No legible ingredient terms on the visible vintages"}</strong>
+        </div>
+        ${active ? `<button type="button" data-ingredient-term-clear>Clear term</button>` : ""}
+      </header>
+      <p>${escapeHtml(history)}</p>
+      ${terms.length ? `<div class="ingredient-term-list">${terms.map((row) => `
+        <button type="button" class="ingredient-term${ingredientTermKey(row.term) === active ? " is-selected" : ""}" data-ingredient-term="${escapeHtml(row.term)}" aria-pressed="${ingredientTermKey(row.term) === active ? "true" : "false"}">
+          ${escapeHtml(row.term)}
+          <small>${escapeHtml(row.years.join(", "))}</small>
+        </button>
+      `).join("")}</div>` : ""}
+    </section>
+  `;
+}
+
 function renderLabelExtract(extract, compact = false) {
   if (!extract) return "";
+  const active = ingredientTermKey(state.ingredientTerm);
   const terms = (extract.legible_terms || [])
-    .map((term) => `<span>${escapeHtml(term)}</span>`)
+    .map((term) => {
+      const selected = ingredientTermKey(term) === active;
+      return `<button type="button" class="ingredient-term${selected ? " is-selected" : ""}" data-ingredient-term="${escapeHtml(term)}" aria-pressed="${selected ? "true" : "false"}">${escapeHtml(term)}</button>`;
+    })
     .join("");
   return `
     <div class="visible-extract ${compact ? "is-compact" : ""}">
@@ -3051,6 +3132,7 @@ function renderProofReader(productRow, version) {
         <p>This page is not legal advice. It cites source pages and avoids reproducing external package photos unless rights are recorded as clear. Ingredient-panel extracts are evidence candidates, not verified formulation claims.</p>
       </aside>
     </header>
+    ${renderIngredientTermRail(productRow)}
     ${renderCwaProductStoryQueuePanel(productRow)}
     ${renderCwaPanelGapSourceHuntPanel(productRow)}
     ${renderCwaStorySeedPanel(productRow)}
@@ -3257,8 +3339,34 @@ function renderStatus(productRow) {
   `;
 }
 
+function applyIngredientTerm(term) {
+  const key = ingredientTermKey(term);
+  if (!key) {
+    state.ingredientTerm = "";
+    render();
+    return;
+  }
+  const turningOff = ingredientTermKey(state.ingredientTerm) === key;
+  state.ingredientTerm = turningOff ? "" : String(term).replace(/\s+/g, " ").trim();
+  if (state.ingredientTerm) {
+    const match = visibleVersions(product()).find((version) => versionMentionsTerm(version, state.ingredientTerm));
+    if (match) state.versionId = match.id;
+  }
+  render();
+}
+
 function render() {
   const productRow = product();
+  if (state.boundProductId !== productRow.id) {
+    state.ingredientTerm = "";
+    state.boundProductId = productRow.id;
+  }
+  if (
+    state.ingredientTerm
+    && !productIngredientTermIndex(productRow).some((row) => ingredientTermKey(row.term) === ingredientTermKey(state.ingredientTerm))
+  ) {
+    state.ingredientTerm = "";
+  }
   const versions = visibleVersions(productRow);
   if (!state.versionId || !versions.some((row) => row.id === state.versionId)) {
     state.versionId = versions[versions.length - 1]?.id || productRow.versions[productRow.versions.length - 1].id;
@@ -3346,7 +3454,18 @@ function attachEvents() {
     state.versionId = button.dataset.versionId;
     render();
   });
+  function onIngredientTermClick(event) {
+    if (event.target.closest("[data-ingredient-term-clear]")) {
+      applyIngredientTerm("");
+      return true;
+    }
+    const termButton = event.target.closest("[data-ingredient-term]");
+    if (!termButton) return false;
+    applyIngredientTerm(termButton.dataset.ingredientTerm || "");
+    return true;
+  }
   els.proofReader.addEventListener("click", (event) => {
+    if (onIngredientTermClick(event)) return;
     const filterButton = event.target.closest("[data-proof-filter]");
     if (filterButton) {
       state.proofFilter = filterButton.dataset.proofFilter || "all";
@@ -3357,6 +3476,12 @@ function attachEvents() {
     if (!button) return;
     state.versionId = button.dataset.versionId;
     render();
+  });
+  els.versionDetail.addEventListener("click", (event) => {
+    onIngredientTermClick(event);
+  });
+  els.evidenceGallery.addEventListener("click", (event) => {
+    onIngredientTermClick(event);
   });
   els.facetList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-facet-id]");
