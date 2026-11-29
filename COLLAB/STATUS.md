@@ -234,3 +234,7 @@ Checkout 1,853,692 KiB (1.768 GiB). `.cache/` 527,504 KiB (515 MiB), of which ch
 ## Assumptions that do not choose a production deploy
 
 Recorded in `COLLAB/QUESTIONS.md`. Staging stays on `workers.dev`. Pages and Netlify stay as they are.
+
+## Field guide (local, 2026-11-29)
+
+`docs/field-guide/` is a parallel page for the six screens in `COLLAB/UI-FIELD-GUIDE.md`: archive, ask, prices, trail, story, and proof. The home page links to it. Ask stays behind the existing per-session secret and searches the committed menu snapshot in the browser. It does not call the staging worker. Prices use `docs/field-guide/price-examples.json`, not `prices.json`. Story and proof read the ingredient navigator snapshot. Package images stay off the page. A partial-label term is a candidate. Staging `menugraph-qa` was not redeployed, so this page is on the branch only.
