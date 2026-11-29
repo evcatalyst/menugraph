@@ -349,4 +349,18 @@ data.products.forEach((product) => {
   assert(fs.statSync(exportPath).size > 0, `empty export ${file}`);
 });
 
+assert(js.includes("function renderIngredientTermRail"), "navigator should render a partial-label term rail");
+assert(js.includes("data-ingredient-term"), "navigator should make legible terms selectable");
+assert(js.includes("partial label candidate, not a verified formulation claim"), "navigator should keep partial terms below a verified claim");
+assert(js.includes("not evidence of absence"), "navigator should not treat a missing year as proof an ingredient was absent");
+const oreo = data.products.find((row) => row.id === "oreo_original_chocolate_sandwich_cookies");
+const earlyOreo = oreo.versions.find((row) => row.id === "early_package_leads");
+const oreo1993 = oreo.versions.find((row) => row.id === "package_1993");
+assert(earlyOreo.label_extract.legible_terms.includes("coconut oil"), "1960 Oreo candidate should keep the partial coconut oil term");
+assert(oreo1993.label_extract.legible_terms.includes("sugar"), "1993 Oreo candidate should keep a legible sugar term");
+assert(
+  earlyOreo.label_extract.legible_terms.includes("sugar") && oreo1993.label_extract.legible_terms.includes("sugar"),
+  "sugar should be comparable across the two partial Oreo extracts",
+);
+
 console.log("ingredient navigator full-corpus tests passed");
